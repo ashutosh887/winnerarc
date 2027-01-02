@@ -1,18 +1,11 @@
-import { STORE, recordEvents } from '../support/e2e'
+import { STORE, recordEvents } from '../support/shared'
 
 interface Visits { first: string | null; sent: string[] }
 
 const PLAN = { start: '2026-03-01', end: '2026-05-29' }
 
-/**
- * What the app has kept for its counts. The app writes it just after the page
- * paints, so this reads it again until it matches rather than reading it once.
- */
-function keptShouldBe(expected: Visits | null) {
-  cy.window().its('localStorage').invoke('getItem', STORE.visits).should(raw => {
-    expect(raw === null ? null : JSON.parse(raw as string)).to.deep.equal(expected)
-  })
-}
+/** What the app has kept for its counts. */
+const kept = () => cy.stored<Visits>(STORE.visits)
 
 /** Long enough for the app to have written something, for the tests that check it did not. */
 const settle = () => cy.wait(400)
@@ -36,7 +29,7 @@ describe('Anonymous counts', () => {
     cy.setToday('2026-03-11')
     cy.visitWithPlan('/tracker', PLAN)
     cy.contains('Your arc · day 11 of 90')
-    keptShouldBe({ first: '2026-03-11', sent: [] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: [] })
 
     cy.reload()
     cy.contains('Your arc · day 11 of 90')
@@ -44,7 +37,7 @@ describe('Anonymous counts', () => {
 
     openOn('2026-03-12')
     cy.wrap(events).should('deep.equal', ['returned_day_2'])
-    keptShouldBe({ first: '2026-03-11', sent: ['returned_day_2'] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: ['returned_day_2'] })
 
     cy.reload()
     cy.contains('Your arc · day 12 of 90')
@@ -89,7 +82,7 @@ describe('Anonymous counts', () => {
     cy.reload()
     cy.contains('h1', 'Win the day.')
     settle()
-    keptShouldBe(null)
+    kept().should('be.null')
     cy.wrap(events).should('be.empty')
   })
 
@@ -100,7 +93,7 @@ describe('Anonymous counts', () => {
     openOn('2026-03-12')
     cy.window().should('not.have.property', 'clarity')
     settle()
-    keptShouldBe(null)
+    kept().should('be.null')
   })
 
   it('counts an install once', () => {
@@ -109,7 +102,7 @@ describe('Anonymous counts', () => {
     cy.visitWithPlan('/tracker', PLAN)
     cy.contains('Your arc · day 11 of 90')
     // The app writes this in the same pass that starts listening for an install.
-    keptShouldBe({ first: '2026-03-11', sent: [] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: [] })
     cy.window().then(win => { win.dispatchEvent(new win.Event('appinstalled')) })
     cy.wrap(events).should('deep.equal', ['app_installed'])
 
@@ -117,7 +110,7 @@ describe('Anonymous counts', () => {
     cy.contains('Your arc · day 11 of 90')
     settle()
     cy.window().then(win => { win.dispatchEvent(new win.Event('appinstalled')) })
-    keptShouldBe({ first: '2026-03-11', sent: ['app_installed'] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: ['app_installed'] })
     cy.wrap(events).should('deep.equal', ['app_installed'])
   })
 
@@ -133,7 +126,7 @@ describe('Anonymous counts', () => {
 
     cy.reload()
     cy.contains('Your arc · day 11 of 90')
-    keptShouldBe({ first: '2026-03-11', sent: ['app_installed'] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: ['app_installed'] })
     cy.wrap(events).should('deep.equal', ['app_installed'])
   })
 
@@ -141,7 +134,7 @@ describe('Anonymous counts', () => {
     recordEvents()
     cy.setToday('2026-03-11')
     cy.visitWithPlan('/tracker', PLAN)
-    keptShouldBe({ first: '2026-03-11', sent: [] })
+    kept().should('deep.equal', { first: '2026-03-11', sent: [] })
     cy.get('section[aria-labelledby="data-title"]').contains('button', 'Reset everything').click()
     cy.get('[role="dialog"][aria-label="Reset everything"]').within(() => {
       cy.contains('label', 'Export a backup first').find('input').uncheck()
@@ -149,6 +142,6 @@ describe('Anonymous counts', () => {
     })
     cy.location('pathname').should('eq', '/')
     cy.contains('h1', 'Win the day.')
-    keptShouldBe(null)
+    kept().should('be.null')
   })
 })

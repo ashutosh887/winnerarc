@@ -1,4 +1,4 @@
-import { STORE } from '../support/e2e'
+import { STORE } from '../support/shared'
 
 interface SavedSettings { start: string; end: string; plan: string; mode: string; next?: { start: string; end: string } }
 interface PastRun { start: string; end: string; plan: string; perfect: number; scheduled: number; pct: number; best: number }

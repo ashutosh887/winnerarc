@@ -1,4 +1,4 @@
-import { STORE } from '../support/e2e'
+import { STORE } from '../support/shared'
 
 // Monday March 9 2026 starts a 30 day plan. The tests open it on different days of that run.
 const PLAN = { start: '2026-03-09', end: '2026-04-07' }

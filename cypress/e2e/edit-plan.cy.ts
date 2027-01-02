@@ -1,4 +1,4 @@
-import { STORE } from '../support/e2e'
+import { STORE } from '../support/shared'
 
 interface SavedHabit { id: string; name: string; since?: string }
 interface SavedSettings { start: string; end: string; activeDays: number[] }

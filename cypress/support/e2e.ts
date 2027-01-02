@@ -4,30 +4,7 @@
  * and lets them see which anonymous events the app sends.
  */
 
-/** The keys the app saves a plan under. They match `KEYS` in src/lib/storage.ts. */
-export const STORE = {
-  settings: 'wa_settings_v2',
-  habits: 'wa_habits_v2',
-  log: 'wa_log',
-  history: 'wa_history',
-  fired: 'wa_reminders_fired',
-  visits: 'wa_visits',
-  workout: 'wa_workout',
-  workoutPlanId: 'wa_workout_plan_id',
-} as const
-
-export const HABITS = ['Read 10 pages', 'Walk 30 minutes', 'In bed by 11']
-
-export interface SeedPlan {
-  start: string
-  end: string
-  plan?: 'year' | 'partial' | 'winter'
-  /** Weekday numbers, 0 is Sunday. Every day when left out. */
-  activeDays?: number[]
-  habits?: string[]
-  /** Reminder times as 'HH:MM'. Both off when left out. */
-  reminders?: { morning: string | null; evening: string | null }
-}
+import { HABITS, STORE, type SeedPlan } from './shared'
 
 declare global {
   namespace Cypress {
@@ -44,7 +21,10 @@ declare global {
       gridDay(date: string): Chainable<JQuery<HTMLElement>>
       /** The row for one habit on the today card. */
       habitRow(name: string): Chainable<JQuery<HTMLElement>>
-      /** One value out of the browser's localStorage, parsed from JSON. Null when nothing is saved. */
+      /**
+       * One value out of the browser's localStorage, parsed from JSON. Null when
+       * nothing is saved. An assertion after it reads again until it holds.
+       */
       stored<T = unknown>(key: string): Chainable<T | null>
     }
   }
@@ -61,20 +41,6 @@ Cypress.on('window:before:load', win => {
   if (!sw) return
   sw.register = () => new Promise<ServiceWorkerRegistration>(() => {})
 })
-
-/**
- * The test build loads no analytics, so nothing is there to receive an event.
- * This puts a stand-in where Clarity would be and keeps the name of every
- * event the app sends. Call it before `cy.visit`.
- */
-export function recordEvents(): string[] {
-  const sent: string[] = []
-  cy.on('window:before:load', win => {
-    const page = win as Window & { clarity?: (kind: string, name: string) => void }
-    page.clarity = (kind, name) => { if (kind === 'event') sent.push(name) }
-  })
-  return sent
-}
 
 /** Built in local time, and never near midnight, so no timezone can push the date to a neighbour. */
 function timeOn(date: string, time: string): number {
@@ -121,7 +87,15 @@ Cypress.Commands.add('gridDay', date => cy.get(`section[aria-labelledby="grid-ti
 
 Cypress.Commands.add('habitRow', name => cy.contains('section[aria-labelledby="checkin-title"] label', name))
 
-Cypress.Commands.add('stored', key => cy.window().then(win => {
-  const raw = win.localStorage.getItem(key)
-  return raw === null ? null : JSON.parse(raw)
-}))
+/**
+ * A query and not a command, so an assertion after it reads the value again
+ * until it holds. The app saves just after it renders, and one read taken at
+ * the wrong moment would see what was there before.
+ */
+Cypress.Commands.addQuery('stored', function stored(key: string) {
+  const getWindow = cy.now('window') as () => Window
+  return () => {
+    const raw = getWindow().localStorage.getItem(key)
+    return raw === null ? null : JSON.parse(raw)
+  }
+})

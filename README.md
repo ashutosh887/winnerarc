@@ -125,6 +125,7 @@ React, TypeScript, Vite and Tailwind, tested with Cypress. No router library, no
 | `src/components/app/` | Header, footer, tab bar, dialogs, layout tokens |
 | `cypress/e2e/` | The end-to-end tests, one file per part of the app |
 | `cypress/support/e2e.ts` | Test commands that set the date and start with a saved plan |
+| `cypress/support/shared.ts` | Storage keys and helpers the specs import |
 
 `vite.config.ts` builds the HTML head, `sitemap.xml`, `robots.txt`, `llms.txt` and the manifest
 from `src/lib/site.ts`, so the name and address live in one file.

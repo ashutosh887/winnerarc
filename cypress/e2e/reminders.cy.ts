@@ -1,4 +1,4 @@
-import { STORE, recordEvents } from '../support/e2e'
+import { STORE, recordEvents } from '../support/shared'
 
 interface SavedSettings { reminders: { morning: string | null; evening: string | null } }
 interface Shown { title: string; body: string; tag: string }

@@ -1,4 +1,4 @@
-import { STORE } from '../support/e2e'
+import { STORE } from '../support/shared'
 
 const PLAN = { start: '2026-03-09', end: '2026-04-07' }
 

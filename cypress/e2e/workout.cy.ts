@@ -1,4 +1,4 @@
-import { STORE } from '../support/e2e'
+import { STORE } from '../support/shared'
 
 const session = () => cy.get('section[aria-labelledby="session-title"]')
 const exercise = (name: string) => session().contains('label', name)
